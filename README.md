@@ -44,8 +44,8 @@ Use sample files in `etc` directory.
 : Database (edit for your credentials)
 % cp etc/db_connection_data.yml.sample etc/db_connection_data.yml
 
-: Apache2 conf
-% cp etc/davaz.com.conf.sample /etc/apache2/vhosts.d/davaz.com.conf
+: Apache2 conf (see "Alias domains" below for the multi-host setup script)
+% cp etc/davaz.com.conf.sample /etc/apache2/sites-available/001_davaz.com-ssl.conf
 
 : Password for login
 % cd /var/www/new.davaz.com
@@ -172,6 +172,41 @@ The script fetches both channels via `yt-dlp --flat-playlist` and matches by nor
 ### Homepage Intro Text
 
 The artist intro paragraph on the homepage is a heredoc in `src/util/lookandfeel.rb` (`intro_text`). It uses `<<~TEXT.gsub(/\n/, ' ').strip` so source-formatting newlines collapse to **spaces** (not empty string) — otherwise words from adjacent source lines glue together (`for\nthe` → `forthe`). Intentional line breaks inside the paragraph are written as explicit `<br>` tags.
+
+### Alias domains & SEO consolidation
+
+The canonical host is **`davaz.com`** (not `www.davaz.com`). Every other host the site answers for 301-redirects there at Apache level:
+
+| Alias | → |
+|---|---|
+| `www.davaz.com` | `https://davaz.com/` |
+| `davaz.ch`, `www.davaz.ch` | `https://davaz.com/` |
+| `da-vaz.ch`, `www.da-vaz.ch` | `https://davaz.com/` |
+
+The Apache config lives in `etc/davaz.com.conf.sample` and gets deployed to `/etc/apache2/sites-available/001_davaz.com-ssl.conf`. A single Let's Encrypt cert covers all 6 SANs.
+
+To (re)deploy the alias setup after the sample config has been edited, or after adding another alias domain:
+
+```zsh
+% sudo bash bin/setup_alias_domains.sh
+```
+
+The script does a DNS preflight against `1.1.1.1` (every host must resolve to `65.109.137.20`), backs up the current site config under `/root/apache-config-backups/<timestamp>`, runs `certbot certonly --apache --expand` for all SANs, installs the new config, and reloads Apache — rolling back automatically if `apachectl configtest` or `systemctl reload` fails. Flags: `--skip-certbot` (cert already covers everything), `--skip-dns` (trust authoritative NS over public resolvers — useful right after a DNS change when public caches still hold NXDOMAIN), `--yes` (non-interactive).
+
+### SEO: canonical tag, meta description, robots.txt, sitemap.xml
+
+`src/view/template.rb` injects a `<link rel="canonical">` pointing at `https://davaz.com<path>` into every page's `<head>`, together with a `<meta name="description">` and the GA4 `gtag.js` snippet (ID hardcoded in the same file). `doc/robots.txt` and `doc/sitemap.xml` are served as static files via SBSM's `app.rb` doc-lookup. Both use `https://davaz.com` (not www) consistent with the Apache redirect, so Google only indexes one host.
+
+#### Submitting the sitemap to Google Search Console
+
+Search Console doesn't re-fetch submitted sitemaps automatically after edits — resubmit via the API. `bin/submit_sitemap.rb` uses a service-account JWT bearer flow (no `google-api-client` gem):
+
+```zsh
+% bundle exec ruby bin/submit_sitemap.rb                              # defaults
+% bundle exec ruby bin/submit_sitemap.rb https://davaz.com/ https://davaz.com/sitemap.xml
+```
+
+Credentials are read from `etc/gsc_service_account.json` (modern JSON key, preferred), or as a fallback from `etc/gsc_service_account.p12` + `etc/gsc_service_account.email` (legacy PKCS#12 — the P12 file doesn't carry the client email, so it's provided in a one-line text file next to it; default P12 password is `notasecret`). All three paths are `.gitignore`d and must stay `chmod 600`. Service-account prerequisites: Search Console API enabled in the same Google Cloud project as the service account, and the service-account email added as a user with Full permission on the Search Console property for davaz.com.
 
 ### Panorama Viewer (Pannellum)
 

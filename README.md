@@ -193,6 +193,10 @@ To (re)deploy the alias setup after the sample config has been edited, or after 
 
 The script does a DNS preflight against `1.1.1.1` (every host must resolve to `65.109.137.20`), backs up the current site config under `/root/apache-config-backups/<timestamp>`, runs `certbot certonly --apache --expand` for all SANs, installs the new config, and reloads Apache — rolling back automatically if `apachectl configtest` or `systemctl reload` fails. Flags: `--skip-certbot` (cert already covers everything), `--skip-dns` (trust authoritative NS over public resolvers — useful right after a DNS change when public caches still hold NXDOMAIN), `--yes` (non-interactive).
 
+### Software-update page
+
+When the Rack backend on `:9292` is down (bundler crash loop, kill, unfinished `bundle install` after a Dependabot bump, …), Apache serves `doc/maintenance.html` instead of its gray default — a black-background Davaz-palette page, bilingual DE/EN, with a 30 s auto-refresh. Wired up in the canonical VHost via `ProxyPass /maintenance.html !` + `ProxyErrorOverride On` + `ErrorDocument 502/503/504 /maintenance.html`. The page is self-contained (no external CSS/JS, no fonts) so it works even when everything else is broken. Preview it any time at `https://davaz.com/maintenance.html`.
+
 ### SEO: canonical tag, meta description, robots.txt, sitemap.xml
 
 `src/view/template.rb` injects a `<link rel="canonical">` pointing at `https://davaz.com<path>` into every page's `<head>`, together with a `<meta name="description">` and the GA4 `gtag.js` snippet (ID hardcoded in the same file). `doc/robots.txt` and `doc/sitemap.xml` are served as static files via SBSM's `app.rb` doc-lookup. Both use `https://davaz.com` (not www) consistent with the Apache redirect, so Google only indexes one host.

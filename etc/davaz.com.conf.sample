@@ -32,6 +32,16 @@ Require all granted
   SetEnv DOCUMENT_ROOT /var/www/davaz.com/doc
   DirectoryIndex index.html index.rbx
   Header always set Content-Security-Policy "upgrade-insecure-requests;"
+
+  # Software-update / maintenance page: served by Apache from disk whenever the
+  # Rack backend on :9292 is down (503/502/504) or times out. doc/maintenance.html
+  # is a self-contained static page -- no proxy, no backend dependency.
+  ProxyPass        /maintenance.html !
+  ProxyErrorOverride On
+  ErrorDocument 502 /maintenance.html
+  ErrorDocument 503 /maintenance.html
+  ErrorDocument 504 /maintenance.html
+
   ProxyPreserveHost On
   ProxyPass  /excluded !
   ProxyPass / http://127.0.0.1:9292/ retry=0

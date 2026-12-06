@@ -195,19 +195,24 @@ The script does a DNS preflight against `1.1.1.1` (every host must resolve to `6
 
 ### Software-update page
 
-When the Rack backend on `:9292` is down (bundler crash loop, kill, unfinished `bundle install` after a Dependabot bump, …), Apache serves `doc/maintenance.html` instead of its gray default. The page is a **frozen snapshot of the homepage**: three sections (Movies / Shorts / Clips) of shuffled YouTube thumbnails, each tile linking to `youtube.com` so users can keep watching Jürg's videos even when davaz.com itself is entirely down. Thumbnails are served by YouTube's static CDN (no API quota, no runtime dependencies), and the page is self-contained (no external CSS/JS, no fonts). Auto-refreshes every 60 s.
+When the Rack backend on `:9292` is down (bundler crash loop, kill, unfinished `bundle install` after a Dependabot bump, …), Apache serves `doc/maintenance.html` instead of its gray default. The page is a **frozen snapshot of the homepage**: three sections (Movies / Shorts / Clips) of shuffled YouTube thumbnails, each tile linking to `youtube.com` so users can keep watching Jürg's videos even when davaz.com itself is entirely down. Thumbnails are served by YouTube's static CDN (no API quota, no runtime dependencies), and the page is self-contained (no external CSS/JS, no fonts).
+
+**Design** matches davaz.com's CD/CI exactly: white background, 9 pt Verdana body text, `#996600` gold wordmark (the `a.lnavlink` color from `navigation.css`) with the soft drop-shadow from the Drawings heading, `#CC0000` red section headers. No decorative effects. Reads as a native part of the site.
+
+**Infinite scroll**: the first 10 tiles per section are rendered as HTML (immediate paint); the remaining videos (currently 164 MOV + 88 SHO) are embedded as a JS payload and appended on scroll via `IntersectionObserver` with 600 px `rootMargin`. The observer unobserves on each hit, inserts the batch, and re-observes on the next animation frame — necessary because the observer only fires on *transitions*, and a sentinel inside the `rootMargin` after insertion never fires again without this nudge. Chains until the pool is exhausted or the sentinel finally falls out of view.
+
+**Backend recovery**: no meta-refresh (would reset scroll position mid-browsing). Instead, a 30 s interval sends a `HEAD /` probe *only when the tab is hidden*, reloading on 2xx. Transparent return to the real site without disrupting the user while they're scrolling.
 
 Wired up in the canonical VHost via `ProxyPass /maintenance.html !` + `ProxyErrorOverride On` + `ErrorDocument 502/503/504 /maintenance.html`. Preview it any time at `https://davaz.com/maintenance.html`.
 
 Regenerate whenever the video catalogue changes:
 
 ```zsh
-% bundle exec ruby bin/build_maintenance_page.rb                # 12 per section (default)
-% bundle exec ruby bin/build_maintenance_page.rb --per-section 20
+% bundle exec ruby bin/build_maintenance_page.rb                # all videos, shuffled
 % bundle exec ruby bin/build_maintenance_page.rb --no-shuffle   # DB order (reproducible)
 ```
 
-The script loads MOV/SHO/CLI video IDs via `DbManager#load_youtube_video_ids`, resolves CLI thumbnails to their `source_video_id` via `json/clips.json`, shuffles each group, and bakes a static HTML file with inline CSS and no runtime dependencies.
+The script loads MOV/SHO/CLI video IDs via `DbManager#load_youtube_video_ids`, resolves CLI thumbnails to their `source_video_id` via `json/clips.json`, shuffles each group, and bakes a static HTML file with inline CSS, inline JS payload, and no runtime dependencies.
 
 ### SEO: canonical tag, meta description, robots.txt, sitemap.xml
 

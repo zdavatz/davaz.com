@@ -8,12 +8,15 @@
 # live from YouTube's CDN (no API quota) and link to youtube.com, so the page
 # keeps working even if davaz.com, its DB, and its Ruby app are all down.
 #
+# Infinite scroll: the first INITIAL_RENDER tiles of each section are in the
+# HTML; the rest are embedded as a JS payload and appended on scroll via
+# IntersectionObserver. ALL videos are reachable by scrolling.
+#
 # Re-run whenever the video catalogue changes -- the page is static, so new
 # videos don't show up until you regenerate it.
 #
 # Usage:
-#   bundle exec ruby bin/build_maintenance_page.rb                 # defaults
-#   bundle exec ruby bin/build_maintenance_page.rb --per-section 15
+#   bundle exec ruby bin/build_maintenance_page.rb                 # all videos
 #   bundle exec ruby bin/build_maintenance_page.rb --no-shuffle    # DB order
 
 $: << File.expand_path('../src', File.dirname(__FILE__))
@@ -22,10 +25,11 @@ require 'json'
 require 'util/config'
 require 'util/db_manager'
 
-per_section_arg = ARGV.include?('--per-section') ? ARGV[ARGV.index('--per-section') + 1].to_i : 0
-PER_SECTION = per_section_arg.positive? ? per_section_arg : 12
-SHUFFLE     = !ARGV.include?('--no-shuffle')
-OUT_PATH    = File.expand_path('../doc/maintenance.html', __dir__)
+INITIAL_RENDER = 10   # tiles per section rendered as HTML (visible immediately)
+BATCH_SIZE     = 10   # tiles appended per infinite-scroll trigger
+
+SHUFFLE  = !ARGV.include?('--no-shuffle')
+OUT_PATH = File.expand_path('../doc/maintenance.html', __dir__)
 
 CLIPS_JSON = File.expand_path('../json/clips.json', __dir__)
 CLIP_SOURCE = begin
@@ -67,15 +71,14 @@ all.each do |v|
   if v.artgroup_id == 'CLI'
     clip_id = extract_youtube_id(v.url) or next
     source  = CLIP_SOURCE[clip_id] or next  # need source video for thumbnail
-    by_group['CLI'] << { thumb: thumb_url(source), link: clip_url(clip_id), title: v.title.to_s }
+    by_group['CLI'] << { t: v.title.to_s, l: clip_url(clip_id), i: thumb_url(source) }
   else
     vid = extract_youtube_id(v.url) or next
-    by_group[v.artgroup_id] << { thumb: thumb_url(vid), link: watch_url(vid), title: v.title.to_s }
+    by_group[v.artgroup_id] << { t: v.title.to_s, l: watch_url(vid), i: thumb_url(vid) }
   end
 end
 
 by_group.each_value { |arr| arr.shuffle! } if SHUFFLE
-by_group.each { |k, arr| by_group[k] = arr.first(PER_SECTION) }
 
 puts "MOV: #{by_group['MOV'].size}, SHO: #{by_group['SHO'].size}, CLI: #{by_group['CLI'].size}"
 
@@ -83,30 +86,46 @@ def esc(s)
   s.to_s.gsub('&', '&amp;').gsub('<', '&lt;').gsub('>', '&gt;').gsub('"', '&quot;')
 end
 
-def render_section(title, items)
+# Safely embed JSON inside a <script> tag: escape </script> and line/para
+# separators (U+2028/U+2029) that would otherwise break the JS parser.
+def js_safe_json(obj)
+  JSON.dump(obj)
+      .gsub('</', '<\\/')
+      .gsub(" ", '\\u2028')
+      .gsub(" ", '\\u2029')
+end
+
+def render_section(title, key, items)
   return '' if items.empty?
 
-  tiles = items.map do |item|
+  initial = items.first(INITIAL_RENDER)
+  tiles = initial.map do |item|
     <<~HTML
-      <a class="tile" href="#{esc(item[:link])}" target="_blank" rel="noopener" title="#{esc(item[:title])}">
-        <img loading="lazy" src="#{esc(item[:thumb])}" alt="#{esc(item[:title])}">
+      <a class="tile" href="#{esc(item[:l])}" target="_blank" rel="noopener" title="#{esc(item[:t])}">
+        <img loading="lazy" src="#{esc(item[:i])}" alt="#{esc(item[:t])}">
       </a>
     HTML
   end.join
 
   <<~HTML
-    <section class="row">
-      <h2>#{esc(title)}</h2>
-      <div class="grid">#{tiles}</div>
+    <section class="row" data-key="#{key}">
+      <h2>#{esc(title)} <span class="count">(#{items.size})</span></h2>
+      <div class="grid">#{tiles}<div class="sentinel"></div></div>
     </section>
   HTML
 end
 
 sections_html = [
-  render_section('Movies', by_group['MOV']),
-  render_section('Shorts', by_group['SHO']),
-  render_section('Clips',  by_group['CLI']),
+  render_section('Movies', 'mov', by_group['MOV']),
+  render_section('Shorts', 'sho', by_group['SHO']),
+  render_section('Clips',  'cli', by_group['CLI']),
 ].join
+
+rest_payload = {
+  'mov' => by_group['MOV'].drop(INITIAL_RENDER),
+  'sho' => by_group['SHO'].drop(INITIAL_RENDER),
+  'cli' => by_group['CLI'].drop(INITIAL_RENDER),
+}
 
 generated_at = Time.now.utc.strftime('%Y-%m-%d %H:%M UTC')
 
@@ -117,13 +136,12 @@ html = <<~HTML
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <meta http-equiv="refresh" content="60">
     <title>davaz.com &mdash; software update</title>
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
       html, body { margin: 0; padding: 0; background: #000; color: #eee;
-        font-family: Georgia, "Times New Roman", serif;
+        font-family: Verdana, Geneva, Arial, Helvetica, sans-serif;
         -webkit-font-smoothing: antialiased; }
       header.banner {
         position: sticky; top: 0; z-index: 10;
@@ -151,10 +169,12 @@ html = <<~HTML
       main { padding: 1.5rem 1rem 3rem; max-width: 1400px; margin: 0 auto; }
       section.row { margin: 1.8rem 0; }
       section.row h2 {
-        font-family: Helvetica, Arial, sans-serif;
-        font-size: 0.75rem; font-weight: bold;
+        font-size: 0.72rem; font-weight: bold;
         letter-spacing: 0.25em; text-transform: uppercase;
         color: #888; margin: 0 0 0.9rem;
+      }
+      section.row h2 .count {
+        color: #444; font-weight: normal; letter-spacing: 0.1em; margin-left: 0.4em;
       }
       .grid {
         display: grid;
@@ -174,6 +194,12 @@ html = <<~HTML
       .tile img {
         width: 100%; height: 100%; object-fit: cover; display: block;
       }
+      /* Invisible marker at the end of each grid; IntersectionObserver
+         watches it to append the next batch. */
+      .sentinel {
+        grid-column: 1 / -1;
+        height: 1px;
+      }
 
       footer {
         margin: 3rem auto 1.5rem; text-align: center;
@@ -192,7 +218,7 @@ html = <<~HTML
   <body>
     <header class="banner">
       <h1><span class="red">da</span>vaz<span class="blue">.com</span></h1>
-      <p><span class="dot"></span>Site is updating &mdash; back in a few minutes. This page reloads every 60 s.</p>
+      <p><span class="dot"></span>Site is updating &mdash; back soon. Scroll for more videos.</p>
     </header>
     <main>
       #{sections_html.strip}
@@ -201,6 +227,64 @@ html = <<~HTML
       &mdash; Juerg Da Vaz &mdash;
       <div class="ts">snapshot: #{generated_at}</div>
     </footer>
+
+    <script>
+      (function () {
+        var REST  = #{js_safe_json(rest_payload)};
+        var BATCH = #{BATCH_SIZE};
+
+        function makeTile(v) {
+          var a = document.createElement('a');
+          a.className = 'tile';
+          a.href = v.l;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.title = v.t;
+          var img = document.createElement('img');
+          img.loading = 'lazy';
+          img.src = v.i;
+          img.alt = v.t;
+          a.appendChild(img);
+          return a;
+        }
+
+        document.querySelectorAll('section.row').forEach(function (section) {
+          var key = section.dataset.key;
+          var grid = section.querySelector('.grid');
+          var sentinel = section.querySelector('.sentinel');
+          var pool = REST[key] || [];
+          if (!sentinel) return;
+          if (!pool.length) { sentinel.remove(); return; }
+
+          var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+              if (!e.isIntersecting) return;
+              var batch = pool.splice(0, BATCH);
+              batch.forEach(function (v) {
+                grid.insertBefore(makeTile(v), sentinel);
+              });
+              if (pool.length === 0) {
+                observer.disconnect();
+                sentinel.remove();
+              }
+            });
+          }, { rootMargin: '600px 0px' });
+
+          observer.observe(sentinel);
+        });
+
+        // Backend probe: every 30 s, if the tab is hidden (user is not
+        // actively scrolling the maintenance page), HEAD / and reload on 2xx.
+        // Keeps scroll position intact when the user is reading, but gets
+        // them back to the real site transparently in the background.
+        setInterval(function () {
+          if (!document.hidden) return;
+          fetch('/', { method: 'HEAD', cache: 'no-store' })
+            .then(function (r) { if (r.ok) location.reload(); })
+            .catch(function () {});
+        }, 30000);
+      })();
+    </script>
   </body>
   </html>
 HTML

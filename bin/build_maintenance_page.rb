@@ -138,80 +138,83 @@ html = <<~HTML
     <meta name="robots" content="noindex, nofollow">
     <title>davaz.com &mdash; software update</title>
     <style>
-      :root { color-scheme: dark; }
-      * { box-sizing: border-box; }
-      html, body { margin: 0; padding: 0; background: #000; color: #eee;
-        font-family: Verdana, Geneva, Arial, Helvetica, sans-serif;
-        -webkit-font-smoothing: antialiased; }
+      /* Match davaz.css body: 9pt Verdana, black on white. */
+      body {
+        font:             9pt Verdana, Geneva, Arial, Helvetica, sans-serif;
+        color:            black;
+        margin:           0;
+        padding:          0;
+        min-width:        360px;
+        background-color: white;
+      }
+      img { border: 0; }
+
       header.banner {
-        position: sticky; top: 0; z-index: 10;
-        background: linear-gradient(180deg, rgba(0,0,0,0.95), rgba(0,0,0,0.75));
-        backdrop-filter: blur(6px);
-        padding: 1.2rem 1rem 1rem;
-        text-align: center; border-bottom: 1px solid #222;
+        padding: 18px 20px 16px;
+        text-align: center;
       }
       header.banner h1 {
-        margin: 0; font-size: clamp(1.4rem, 3.5vw, 2rem); font-weight: normal;
-        letter-spacing: 0.02em;
+        margin: 0;
+        font: bold 24pt Verdana, Geneva, Arial, Helvetica, sans-serif;
+        letter-spacing: 0.01em;
       }
       header.banner h1 .red  { color: #CC0000; }
-      header.banner h1 .blue { color: #4b8cff; }
+      header.banner h1 .blue { color: #0000CC; }
       header.banner p {
-        margin: 0.3em 0 0; font-size: 0.95rem; color: #bbb;
+        margin: 6px 0 0;
+        font: 9pt Verdana, Geneva, Arial, Helvetica, sans-serif;
+        color: black;
       }
       header.banner p .dot {
-        display: inline-block; width: 8px; height: 8px; margin-right: 6px;
-        border-radius: 50%; background: #CC0000; vertical-align: middle;
+        display: inline-block; width: 7px; height: 7px; margin-right: 6px;
+        background: #CC0000; vertical-align: middle;
         animation: pulse 1.4s ease-in-out infinite;
       }
-      @keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+      @keyframes pulse { 0%,100%{opacity:0.25} 50%{opacity:1} }
 
-      main { padding: 1.5rem 1rem 3rem; max-width: 1400px; margin: 0 auto; }
-      section.row { margin: 1.8rem 0; }
+      main { padding: 10px 20px 40px; max-width: 1400px; margin: 0 auto; }
+
+      section.row { margin: 24px 0; }
       section.row h2 {
-        font-size: 0.72rem; font-weight: bold;
-        letter-spacing: 0.25em; text-transform: uppercase;
-        color: #888; margin: 0 0 0.9rem;
+        font: bold 10pt Arial, Helvetica, sans-serif;
+        color: #CC0000;
+        margin: 0 0 10px;
       }
       section.row h2 .count {
-        color: #444; font-weight: normal; letter-spacing: 0.1em; margin-left: 0.4em;
+        color: black; font-weight: normal; margin-left: 6px;
       }
+
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-        gap: 10px;
+        gap: 8px;
       }
       .tile {
-        display: block; position: relative; overflow: hidden;
-        background: #111; aspect-ratio: 16 / 9;
-        border-radius: 3px;
-        transition: transform 0.2s, box-shadow 0.2s;
-      }
-      .tile:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 14px rgba(204, 0, 0, 0.4);
+        display: block;
+        background: #eee;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
       }
       .tile img {
         width: 100%; height: 100%; object-fit: cover; display: block;
       }
+      a.tile:link, a.tile:visited, a.tile:hover { text-decoration: none; }
+
       /* Invisible marker at the end of each grid; IntersectionObserver
          watches it to append the next batch. */
-      .sentinel {
-        grid-column: 1 / -1;
-        height: 1px;
-      }
+      .sentinel { grid-column: 1 / -1; height: 1px; }
 
       footer {
-        margin: 3rem auto 1.5rem; text-align: center;
-        font-size: 0.75rem; color: #555;
-        letter-spacing: 0.12em; text-transform: uppercase;
+        margin: 40px auto 20px; text-align: center;
+        font: 9pt Verdana, Geneva, Arial, Helvetica, sans-serif;
+        color: black;
       }
-      footer .ts { color: #333; font-size: 0.7rem; margin-top: 0.4rem; }
+      footer .ts { color: #888; font-size: 8pt; margin-top: 4px; }
 
       @media (max-width: 480px) {
-        .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
-        header.banner { padding: 0.9rem 0.6rem 0.8rem; }
-        main { padding: 1rem 0.6rem 2rem; }
+        .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 5px; }
+        main   { padding: 6px 10px 24px; }
+        header.banner h1 { font-size: 18pt; }
       }
     </style>
   </head>
@@ -256,16 +259,24 @@ html = <<~HTML
           if (!sentinel) return;
           if (!pool.length) { sentinel.remove(); return; }
 
-          var observer = new IntersectionObserver(function (entries) {
+          // IntersectionObserver only fires on transitions. After inserting
+          // tiles the sentinel is still "intersecting" (within rootMargin),
+          // so it never re-fires. Workaround: unobserve, mutate, re-observe
+          // on the next frame -- that yields a fresh initial callback and
+          // chains until the sentinel falls outside rootMargin.
+          var observer = new IntersectionObserver(function (entries, obs) {
             entries.forEach(function (e) {
               if (!e.isIntersecting) return;
+              obs.unobserve(sentinel);
               var batch = pool.splice(0, BATCH);
               batch.forEach(function (v) {
                 grid.insertBefore(makeTile(v), sentinel);
               });
               if (pool.length === 0) {
-                observer.disconnect();
+                obs.disconnect();
                 sentinel.remove();
+              } else {
+                requestAnimationFrame(function () { obs.observe(sentinel); });
               }
             });
           }, { rootMargin: '600px 0px' });

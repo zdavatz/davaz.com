@@ -155,11 +155,11 @@ html = <<~HTML
       }
       header.banner h1 {
         margin: 0;
-        font: bold 24pt Verdana, Geneva, Arial, Helvetica, sans-serif;
+        font: bold 28pt Verdana, Geneva, Arial, Helvetica, sans-serif;
         letter-spacing: 0.01em;
+        color: #996600;
+        text-shadow: 2px 2px 3px rgba(0, 0, 0, 0.45);
       }
-      header.banner h1 .red  { color: #CC0000; }
-      header.banner h1 .blue { color: #0000CC; }
       header.banner p {
         margin: 6px 0 0;
         font: 9pt Verdana, Geneva, Arial, Helvetica, sans-serif;
@@ -220,7 +220,7 @@ html = <<~HTML
   </head>
   <body>
     <header class="banner">
-      <h1><span class="red">da</span>vaz<span class="blue">.com</span></h1>
+      <h1>davaz.com</h1>
       <p><span class="dot"></span>Site is updating &mdash; back soon. Scroll for more videos.</p>
     </header>
     <main>

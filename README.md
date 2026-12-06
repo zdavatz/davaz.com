@@ -212,6 +212,14 @@ Regenerate whenever the video catalogue changes:
 % bundle exec ruby bin/build_maintenance_page.rb --no-shuffle   # DB order (reproducible)
 ```
 
+A daily cron job keeps the page fresh automatically. `bin/cron_build_maintenance_page.sh` is the wrapper: it sets up the rbenv path, `cd`s into the repo, holds a `flock` so overlapping runs skip cleanly, and appends output to `log/maintenance_build.log`. Install (user crontab, no root needed):
+
+```zsh
+% crontab -e
+# add:
+17 3 * * * /var/www/davaz.com/bin/cron_build_maintenance_page.sh
+```
+
 The script loads MOV/SHO/CLI video IDs via `DbManager#load_youtube_video_ids`, resolves CLI thumbnails to their `source_video_id` via `json/clips.json`, shuffles each group, and bakes a static HTML file with inline CSS, inline JS payload, and no runtime dependencies.
 
 ### SEO: canonical tag, meta description, robots.txt, sitemap.xml

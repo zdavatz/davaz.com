@@ -195,7 +195,19 @@ The script does a DNS preflight against `1.1.1.1` (every host must resolve to `6
 
 ### Software-update page
 
-When the Rack backend on `:9292` is down (bundler crash loop, kill, unfinished `bundle install` after a Dependabot bump, …), Apache serves `doc/maintenance.html` instead of its gray default — a black-background Davaz-palette page, bilingual DE/EN, with a 30 s auto-refresh. Wired up in the canonical VHost via `ProxyPass /maintenance.html !` + `ProxyErrorOverride On` + `ErrorDocument 502/503/504 /maintenance.html`. The page is self-contained (no external CSS/JS, no fonts) so it works even when everything else is broken. Preview it any time at `https://davaz.com/maintenance.html`.
+When the Rack backend on `:9292` is down (bundler crash loop, kill, unfinished `bundle install` after a Dependabot bump, …), Apache serves `doc/maintenance.html` instead of its gray default. The page is a **frozen snapshot of the homepage**: three sections (Movies / Shorts / Clips) of shuffled YouTube thumbnails, each tile linking to `youtube.com` so users can keep watching Jürg's videos even when davaz.com itself is entirely down. Thumbnails are served by YouTube's static CDN (no API quota, no runtime dependencies), and the page is self-contained (no external CSS/JS, no fonts). Auto-refreshes every 60 s.
+
+Wired up in the canonical VHost via `ProxyPass /maintenance.html !` + `ProxyErrorOverride On` + `ErrorDocument 502/503/504 /maintenance.html`. Preview it any time at `https://davaz.com/maintenance.html`.
+
+Regenerate whenever the video catalogue changes:
+
+```zsh
+% bundle exec ruby bin/build_maintenance_page.rb                # 12 per section (default)
+% bundle exec ruby bin/build_maintenance_page.rb --per-section 20
+% bundle exec ruby bin/build_maintenance_page.rb --no-shuffle   # DB order (reproducible)
+```
+
+The script loads MOV/SHO/CLI video IDs via `DbManager#load_youtube_video_ids`, resolves CLI thumbnails to their `source_video_id` via `json/clips.json`, shuffles each group, and bakes a static HTML file with inline CSS and no runtime dependencies.
 
 ### SEO: canonical tag, meta description, robots.txt, sitemap.xml
 

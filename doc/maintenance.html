@@ -4,98 +4,196 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="refresh" content="30">
-  <title>davaz.com — software update</title>
+  <meta http-equiv="refresh" content="60">
+  <title>davaz.com &mdash; software update</title>
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: #000;
-      color: #eee;
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #000; color: #eee;
       font-family: Georgia, "Times New Roman", serif;
-      -webkit-font-smoothing: antialiased;
+      -webkit-font-smoothing: antialiased; }
+    header.banner {
+      position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(180deg, rgba(0,0,0,0.95), rgba(0,0,0,0.75));
+      backdrop-filter: blur(6px);
+      padding: 1.2rem 1rem 1rem;
+      text-align: center; border-bottom: 1px solid #222;
     }
-    .wrap {
-      min-height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1rem;
-      box-sizing: border-box;
-      text-align: center;
-    }
-    h1 {
-      font-size: clamp(1.8rem, 5vw, 3rem);
-      font-weight: normal;
-      margin: 0 0 0.4em;
+    header.banner h1 {
+      margin: 0; font-size: clamp(1.4rem, 3.5vw, 2rem); font-weight: normal;
       letter-spacing: 0.02em;
     }
-    h1 .red  { color: #CC0000; }
-    h1 .blue { color: #4b8cff; }
-    p {
-      font-size: clamp(1rem, 2.2vw, 1.2rem);
-      max-width: 36rem;
-      line-height: 1.55;
-      margin: 0.4em 0;
-      color: #ccc;
+    header.banner h1 .red  { color: #CC0000; }
+    header.banner h1 .blue { color: #4b8cff; }
+    header.banner p {
+      margin: 0.3em 0 0; font-size: 0.95rem; color: #bbb;
     }
-    .sep {
-      width: 6rem;
-      height: 1px;
-      background: #444;
-      margin: 1.6rem auto;
-      border: 0;
-    }
-    .foot {
-      margin-top: 2.4rem;
-      font-size: 0.85rem;
-      color: #777;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .foot a {
-      color: #4b8cff;
-      text-decoration: none;
-    }
-    .foot a:hover { text-decoration: underline; }
-    .spinner {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin: 0 4px;
-      background: #CC0000;
-      border-radius: 50%;
+    header.banner p .dot {
+      display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+      border-radius: 50%; background: #CC0000; vertical-align: middle;
       animation: pulse 1.4s ease-in-out infinite;
     }
-    .spinner:nth-child(2) { background: #eee;     animation-delay: 0.2s; }
-    .spinner:nth-child(3) { background: #4b8cff;  animation-delay: 0.4s; }
-    @keyframes pulse {
-      0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
-      40%           { opacity: 1;   transform: scale(1.2); }
+    @keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+    main { padding: 1.5rem 1rem 3rem; max-width: 1400px; margin: 0 auto; }
+    section.row { margin: 1.8rem 0; }
+    section.row h2 {
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 0.75rem; font-weight: bold;
+      letter-spacing: 0.25em; text-transform: uppercase;
+      color: #888; margin: 0 0 0.9rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .tile {
+      display: block; position: relative; overflow: hidden;
+      background: #111; aspect-ratio: 16 / 9;
+      border-radius: 3px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(204, 0, 0, 0.4);
+    }
+    .tile img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+
+    footer {
+      margin: 3rem auto 1.5rem; text-align: center;
+      font-size: 0.75rem; color: #555;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    footer .ts { color: #333; font-size: 0.7rem; margin-top: 0.4rem; }
+
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+      header.banner { padding: 0.9rem 0.6rem 0.8rem; }
+      main { padding: 1rem 0.6rem 2rem; }
     }
   </style>
 </head>
 <body>
-  <main class="wrap">
+  <header class="banner">
     <h1><span class="red">da</span>vaz<span class="blue">.com</span></h1>
-
-    <div>
-      <span class="spinner"></span><span class="spinner"></span><span class="spinner"></span>
-    </div>
-
-    <hr class="sep">
-
-    <p lang="de"><strong>Die Website wird gerade aktualisiert.</strong><br>
-    Bitte in ein paar Minuten erneut versuchen &mdash; die Seite lädt sich automatisch nach.</p>
-
-    <p lang="en"><strong>The site is currently being updated.</strong><br>
-    Please check back in a few minutes &mdash; this page reloads automatically.</p>
-
-    <p class="foot">
-      &mdash; Juerg Da Vaz &mdash;
-    </p>
+    <p><span class="dot"></span>Site is updating &mdash; back in a few minutes. This page reloads every 60 s.</p>
+  </header>
+  <main>
+    <section class="row">
+  <h2>Movies</h2>
+  <div class="grid"><a class="tile" href="https://www.youtube.com/watch?v=TcydrlVFmRs" target="_blank" rel="noopener" title="011b BEZARVA, Moscow - Russian / Hungarian sub (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/TcydrlVFmRs/hqdefault.jpg" alt="011b BEZARVA, Moscow - Russian / Hungarian sub (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=07V4vfc4yKk" target="_blank" rel="noopener" title="082a / Syria / DEIR ez-ZOR دير الزور / CAMELS for BABIES - Arabic/Esub (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/07V4vfc4yKk/hqdefault.jpg" alt="082a / Syria / DEIR ez-ZOR دير الزور / CAMELS for BABIES - Arabic/Esub (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=ZQP1D8l-7Ug" target="_blank" rel="noopener" title="013 PIG OPERA (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/ZQP1D8l-7Ug/hqdefault.jpg" alt="013 PIG OPERA (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=lLNFpEBOaIE" target="_blank" rel="noopener" title="DPRK / GAYAGEUM - concert zither (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/lLNFpEBOaIE/hqdefault.jpg" alt="DPRK / GAYAGEUM - concert zither (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=EbSLJ5hThSM" target="_blank" rel="noopener" title="081b / ZENG FANZHI / EMBER és FENEDAD - Chinese/Hsub (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/EbSLJ5hThSM/hqdefault.jpg" alt="081b / ZENG FANZHI / EMBER és FENEDAD - Chinese/Hsub (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=Ys0NcLodiv0" target="_blank" rel="noopener" title="INTERVIEW / FOKUSZ – RTL CLUB (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/Ys0NcLodiv0/hqdefault.jpg" alt="INTERVIEW / FOKUSZ – RTL CLUB (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=IznuQhn_t2Y" target="_blank" rel="noopener" title="ISRAEL / ITZHAK FREY &amp; FIA (Hungarian Edition) (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/IznuQhn_t2Y/hqdefault.jpg" alt="ISRAEL / ITZHAK FREY &amp; FIA (Hungarian Edition) (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=ud5JTgPJq2c" target="_blank" rel="noopener" title="CASTELBEL mit Blick auf Fuldera (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/ud5JTgPJq2c/hqdefault.jpg" alt="CASTELBEL mit Blick auf Fuldera (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=3G7etaHUS44" target="_blank" rel="noopener" title="077c / Grúz Köztársaság / Ahol Isten Leszállt - Hsub (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/3G7etaHUS44/hqdefault.jpg" alt="077c / Grúz Köztársaság / Ahol Isten Leszállt - Hsub (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=pwS9hUgSkPk" target="_blank" rel="noopener" title="KAZAKHSTAN / BALANCE of LIFE – BABUSHKA MASHA (English Edition) (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/pwS9hUgSkPk/hqdefault.jpg" alt="KAZAKHSTAN / BALANCE of LIFE – BABUSHKA MASHA (English Edition) (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=jqcb-hnYha8" target="_blank" rel="noopener" title="064 / S(T)INGING BEAUTY / Kamchatka - Russian/Esub (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/jqcb-hnYha8/hqdefault.jpg" alt="064 / S(T)INGING BEAUTY / Kamchatka - Russian/Esub (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=OcZPE7Gx0Cw" target="_blank" rel="noopener" title="074c / ЗАВЕЩАНИЕ / ЕВГЕНИЮ БУРАКУ - R (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/OcZPE7Gx0Cw/hqdefault.jpg" alt="074c / ЗАВЕЩАНИЕ / ЕВГЕНИЮ БУРАКУ - R (Enhanced 4K)">
+</a>
+</div>
+</section>
+<section class="row">
+  <h2>Shorts</h2>
+  <div class="grid"><a class="tile" href="https://www.youtube.com/watch?v=2gCNWc-sanw" target="_blank" rel="noopener" title="Museum Elephant (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/2gCNWc-sanw/hqdefault.jpg" alt="Museum Elephant (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=lXDPKBVXVgU" target="_blank" rel="noopener" title="EMOTIONS (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/lXDPKBVXVgU/hqdefault.jpg" alt="EMOTIONS (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=yn0QoS99ZO0" target="_blank" rel="noopener" title="HANDSHAKE !!">
+  <img loading="lazy" src="https://img.youtube.com/vi/yn0QoS99ZO0/hqdefault.jpg" alt="HANDSHAKE !!">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=JafuMyKVAFc" target="_blank" rel="noopener" title="HO hoho">
+  <img loading="lazy" src="https://img.youtube.com/vi/JafuMyKVAFc/hqdefault.jpg" alt="HO hoho">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=zq7Hce5WrKg" target="_blank" rel="noopener" title="HEY HEY (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/zq7Hce5WrKg/hqdefault.jpg" alt="HEY HEY (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=Sxrs26lU8ss" target="_blank" rel="noopener" title="PICK AND PEN (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/Sxrs26lU8ss/hqdefault.jpg" alt="PICK AND PEN (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=1YiVtv_Kfww" target="_blank" rel="noopener" title="BRUSH PAINTING, DPRK (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/1YiVtv_Kfww/hqdefault.jpg" alt="BRUSH PAINTING, DPRK (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=90ulCuaKffk" target="_blank" rel="noopener" title="Schwerarbeit für Strassen- und Kirchenbau">
+  <img loading="lazy" src="https://img.youtube.com/vi/90ulCuaKffk/hqdefault.jpg" alt="Schwerarbeit für Strassen- und Kirchenbau">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=jd2WjDEL2TA" target="_blank" rel="noopener" title="WHY?WHY?WHY? (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/jd2WjDEL2TA/hqdefault.jpg" alt="WHY?WHY?WHY? (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=FDn0G-ANSxk" target="_blank" rel="noopener" title="It’s a Family Game (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/FDn0G-ANSxk/hqdefault.jpg" alt="It’s a Family Game (Enhanced 4K)">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=2Jq0zaUEoEI" target="_blank" rel="noopener" title="the cat is watching">
+  <img loading="lazy" src="https://img.youtube.com/vi/2Jq0zaUEoEI/hqdefault.jpg" alt="the cat is watching">
+</a>
+<a class="tile" href="https://www.youtube.com/watch?v=f9p8OC51L9c" target="_blank" rel="noopener" title="COME WITH ME (Enhanced 4K)">
+  <img loading="lazy" src="https://img.youtube.com/vi/f9p8OC51L9c/hqdefault.jpg" alt="COME WITH ME (Enhanced 4K)">
+</a>
+</div>
+</section>
+<section class="row">
+  <h2>Clips</h2>
+  <div class="grid"><a class="tile" href="https://www.youtube.com/clip/UgkxxXP2W945_kTC9QGdh6U-ITRR3mvnxCK2" target="_blank" rel="noopener" title="What are you doing?">
+  <img loading="lazy" src="https://img.youtube.com/vi/FRUaXmqxjJk/hqdefault.jpg" alt="What are you doing?">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/UgkxfSrkkeGc-RzeXJGv1e1ZX5A8IJLVImPJ" target="_blank" rel="noopener" title="Pick and Pen - I changed my mind">
+  <img loading="lazy" src="https://img.youtube.com/vi/d6ph7n4k35Y/hqdefault.jpg" alt="Pick and Pen - I changed my mind">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/UgkxT5i1kk0lhiDWWDW9KzoUbmd1Qm6WUAU6" target="_blank" rel="noopener" title="You are like a fly">
+  <img loading="lazy" src="https://img.youtube.com/vi/c-rqUkjdxk0/hqdefault.jpg" alt="You are like a fly">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/UgkxcNvckNZorFP1VzHWwJk1rCDzd1ao3SBm" target="_blank" rel="noopener" title="LAST NIGHT I WAS TWO CATS">
+  <img loading="lazy" src="https://img.youtube.com/vi/3eZfUbfl-MA/hqdefault.jpg" alt="LAST NIGHT I WAS TWO CATS">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/UgkxOTC7nSBQYzbHQi_y150rQwQULRknMs_k" target="_blank" rel="noopener" title="Saakaschwili – Schewardnadse">
+  <img loading="lazy" src="https://img.youtube.com/vi/YpV4TucVImY/hqdefault.jpg" alt="Saakaschwili – Schewardnadse">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/Ugkx7NDo1rLPlMZNJIN-NW1sBbEVfJg3o5zX" target="_blank" rel="noopener" title="Stuck in Siberia">
+  <img loading="lazy" src="https://img.youtube.com/vi/TyEc6Q0eOt4/hqdefault.jpg" alt="Stuck in Siberia">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/UgkxvpAFKqzzIaCndeSXoRZoJQvdPLt1qQ7w" target="_blank" rel="noopener" title="ein Tag später">
+  <img loading="lazy" src="https://img.youtube.com/vi/Sve9J95bjNA/hqdefault.jpg" alt="ein Tag später">
+</a>
+<a class="tile" href="https://www.youtube.com/clip/UgkxNfgVYLaohSr54cwKIhOeKND0m_ZDfvvw" target="_blank" rel="noopener" title="MAO's BARBERSHOP">
+  <img loading="lazy" src="https://img.youtube.com/vi/FRUaXmqxjJk/hqdefault.jpg" alt="MAO's BARBERSHOP">
+</a>
+</div>
+</section>
   </main>
+  <footer>
+    &mdash; Juerg Da Vaz &mdash;
+    <div class="ts">snapshot: 2026-12-06 00:55 UTC</div>
+  </footer>
 </body>
 </html>
